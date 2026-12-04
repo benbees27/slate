@@ -50,6 +50,14 @@ for i in range(rng.randint(20, 200)):
     con.execute('INSERT INTO "odd ""name""" VALUES (?, ?, ?)', (a, b, rand_value("any")))
 for i in range(rng.randint(30, 300)):
     con.execute("INSERT INTO notes VALUES (?, ?)", (rand_value("text"), rand_value("int")))
+# Generated columns: VIRTUAL ones are not in the record, STORED ones are (in table order).
+con.execute("CREATE TABLE gen (a, v1 AS (typeof(a)), b TEXT, s1 INT AS (length(b)) STORED, c, "
+            "v2 TEXT GENERATED ALWAYS AS (substr(b, 1, 3) || 'x') VIRTUAL, s2 AS (b || '!') STORED)")
+con.execute("CREATE TABLE genw (k TEXT PRIMARY KEY, v AS (k || k), s AS (length(k)) STORED, z) WITHOUT ROWID")
+for i in range(rng.randint(20, 150)):
+    con.execute("INSERT INTO gen (a, b, c) VALUES (?, ?, ?)", (rand_value("any"), rand_value("text"), rand_value("any")))
+for i in range(rng.randint(10, 100)):
+    con.execute("INSERT INTO genw (k, z) VALUES (?, ?)", (f"k{i:04d}", rand_value("any")))
 con.execute("ALTER TABLE notes ADD COLUMN extra TEXT")
 con.execute("UPDATE notes SET extra = 'x' WHERE rowid % 3 = 0")
 # Deletions leave free pages behind (unless auto-vacuum reclaims them).
@@ -66,11 +74,12 @@ def enc(v):
     return v
 
 dump = {}
-for name, order in [("plain", "id"), ('odd "name"', "b, a"), ("notes", "rowid")]:
+for name, order in [("plain", "id"), ('odd "name"', "b, a"), ("notes", "rowid"), ("gen", "rowid"), ("genw", "k")]:
     q = name.replace('"', '""')
     cur = con.execute(f'SELECT * FROM "{q}" ORDER BY {order}')
     cols = [d[0] for d in cur.description]
-    dump[name] = {"columns": cols, "rows": [[enc(v) for v in row] for row in cur.fetchall()]}
+    virtual = [r[1] for r in con.execute(f'PRAGMA table_xinfo("{q}")') if r[6] == 2]
+    dump[name] = {"columns": cols, "virtual": virtual, "rows": [[enc(v) for v in row] for row in cur.fetchall()]}
 index_rows = con.execute("SELECT n, body, rowid FROM notes ORDER BY n, body, rowid").fetchall()
 page_count = con.execute("PRAGMA page_count").fetchone()[0]
 freelist = con.execute("PRAGMA freelist_count").fetchone()[0]

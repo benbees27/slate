@@ -40,9 +40,12 @@ test('reads every value exactly as sqlite3 wrote it, across page sizes, encoding
         const got = db.tableRows(obj);
         assert.deepEqual(got.columns, t.columns, `${name} columns`);
         assert.equal(got.rows.length, t.rows.length, `${name} row count (page size ${ps})`);
+        // VIRTUAL generated columns aren't in the file: slate must flag exactly those, and read the rest.
+        const virtual = t.columns.filter((c) => t.virtual.includes(c));
+        if (got.rows.length) assert.deepEqual(got.columns.filter((c, j) => got.rows[0].kinds[j] === 'virtual'), virtual, `${name} virtual columns`);
         got.rows.forEach((row, i) => {
           const got = JSON.stringify(row.values.map((v, j) => norm(v, row.kinds[j])));
-          const exp = JSON.stringify(t.rows[i].map(pyNorm));
+          const exp = JSON.stringify(t.rows[i].map((v, j) => (virtual.includes(t.columns[j]) ? null : pyNorm(v))));
           if (got !== exp) assert.fail(`${name} row ${i} (page size ${ps}, ${encName}): ${got.slice(0, 300)} vs ${exp.slice(0, 300)}`);
           rowsChecked++;
         });

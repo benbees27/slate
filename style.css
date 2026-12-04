@@ -102,9 +102,12 @@ input[type="search"] { background: var(--panel-2); border: 1px solid var(--line-
 
 /* data grid */
 .toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.toolbar { flex-wrap: wrap; }
+.toolbar input[type="search"] { flex: 0 1 240px; min-width: 120px; }
+.toolbar .count, .toolbar button { flex: none; white-space: nowrap; }
 .toolbar .count { font: 12px var(--mono); color: var(--text-3); }
 .data { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: 100%; min-height: 0; }
-.data-main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+.data-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .grid { overflow: auto; position: relative; font: 12.5px var(--mono); font-variant-numeric: tabular-nums; }
 .grid .hrow { position: sticky; top: 0; z-index: 2; display: flex; background: var(--panel-2); border-bottom: 1px solid var(--line-2); }
 .grid .hcell { flex: none; padding: 6px 10px; border-right: 1px solid var(--line); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--sans); }

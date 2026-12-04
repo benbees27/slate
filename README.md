@@ -49,7 +49,7 @@ The tests need Python 3. They use its built-in `sqlite3` module to write the dat
 
 3 tests, all passing (about 8 seconds):
 
-- **Against the real engine:** Python's `sqlite3` writes 7 random databases, with page sizes 512 to 65,536, UTF-8 and both UTF-16 byte orders, and auto-vacuum on and off. They contain huge text and blobs that overflow, 64-bit integers, extreme reals, NULLs, `WITHOUT ROWID` tables and deleted rows.
+- **Against the real engine:** Python's `sqlite3` writes 7 random databases, with page sizes 512 to 65,536, UTF-8 and both UTF-16 byte orders, and auto-vacuum on and off. They contain huge text and blobs that overflow, 64-bit integers, extreme reals, NULLs, `WITHOUT ROWID` tables, VIRTUAL and STORED generated columns, and deleted rows.
   - Every row slate reads must equal what SQLite wrote, value for value and storage class for storage class.
   - Index entry counts must match.
   - Every page must have exactly one owner, and the free pages must equal `PRAGMA freelist_count`.
@@ -61,6 +61,6 @@ The demo database (`samples/demo.db`, 1.1 MB, 271 pages) is built by `scripts/ma
 ## Limits
 
 - slate reads; it doesn't run SQL. Views and triggers are shown as their SQL, and views aren't evaluated.
-- VIRTUAL generated columns are not stored in the file. In a table that has one, the values after it show under the wrong column names. STORED generated columns read correctly.
+- VIRTUAL generated columns are not stored in the file, so they show as "computed" rather than a value. STORED generated columns are read like any other column.
 - Changes still sitting in a `-wal` file are not read. Only what has been checkpointed into the main file appears.
 - Encrypted databases (SQLCipher and similar) can't be read.

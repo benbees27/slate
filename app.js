@@ -121,7 +121,7 @@ function renderSide() {
 // ---------- data ----------
 const isImage = (b) => (b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x47 && b[1] === 0x49 ? 'image/gif' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : null);
 function show(v, kind) {
-  if (v === null) return 'null';
+  if (v === null) return kind === 'virtual' ? 'computed' : 'null';
   if (v instanceof Uint8Array) return `${isImage(v)?.split('/')[1].toUpperCase() || 'BLOB'} · ${fmtBytes(v.length)}`;
   if (kind === 'real' && Number.isInteger(v)) return `${v}.0`;
   if (typeof v === 'string') return v.length > 300 ? `${v.slice(0, 300)}…` : v.replace(/\n/g, ' ↵ ');
@@ -212,7 +212,7 @@ function dataView(view) {
   function refresh() {
     const q2 = S.filter.toLowerCase();
     list = q2 ? rows.filter((r) => r.values.some((v) => (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q2))) : rows.slice();
-    count.textContent = q2 ? `${num(list.length)} of ${num(rows.length)} rows` : `${num(rows.length)} rows`;
+    count.textContent = q2 ? `${num(list.length)} of ${num(rows.length)} rows` : `${num(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}`;
     body.style.height = `${list.length * ROW}px`;
     paint();
   }
@@ -231,6 +231,8 @@ function dataView(view) {
       if (mime) parts.push(h('img', { src: URL.createObjectURL(new Blob([v], { type: mime })), alt: `${columns[c]} image` }));
       parts.push(h('p', { class: 'k', text: `${fmtBytes(v.length)}${mime ? ` · ${mime}` : ''}` }), h('pre', { text: hexDump(v.subarray(0, 512)) + (v.length > 512 ? '\n…' : '') }),
         h('button', { class: 'small', onclick: () => download(`${columns[c]}-${r.rowid ?? 'value'}.${mime ? mime.split('/')[1] : 'bin'}`, v, mime || 'application/octet-stream') }, 'Download'));
+    } else if (kind === 'virtual') {
+      parts.push(h('p', { text: 'A VIRTUAL generated column is not stored in the file. SQLite computes it from the other columns each time it is read.' }));
     } else {
       let text = v === null ? 'null' : String(v);
       if (typeof v === 'string' && /^\s*[[{]/.test(v)) { try { text = JSON.stringify(JSON.parse(v), null, 2); parts.push(h('p', { class: 'k', text: 'JSON' })); } catch { /* not JSON */ } }

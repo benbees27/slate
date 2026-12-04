@@ -184,24 +184,20 @@ export function openDatabase(bytes) {
     const cols = obj.columns || [];
     const out = [];
     const stop = {};
+    // A record holds only the non-virtual columns, in table order; WITHOUT ROWID puts the primary key first.
+    const stored = cols.map((_, i) => i).filter((i) => !cols[i].virtual);
+    const order = obj.withoutRowid ? [...obj.pk, ...stored.filter((i) => !obj.pk.includes(i))] : stored;
     try {
       walkTree(obj.rootpage, {
         onRow: (rowid, data) => {
           if (out.length >= limit) throw stop;
           const k0 = [];
           const vals = decodeRecord(data, k0);
-          if (obj.withoutRowid) {
-            // WITHOUT ROWID records store the primary key columns first, then the rest in order.
-            const order = [...obj.pk, ...cols.map((_, i) => i).filter((i) => !obj.pk.includes(i))];
-            const row = new Array(cols.length).fill(null), kinds = new Array(cols.length).fill('null');
-            order.forEach((ci, k) => { if (k < vals.length) { row[ci] = vals[k]; kinds[ci] = k0[k]; } });
-            out.push({ rowid: null, values: row, kinds });
-          } else {
-            const row = cols.map((c, i) => (i === obj.rowidAlias ? rowid : i < vals.length ? vals[i] : null));
-            const kinds = cols.map((c, i) => (i === obj.rowidAlias ? 'int' : i < vals.length ? k0[i] : 'null'));
-            if (!cols.length) { row.push(...vals); kinds.push(...k0); }
-            out.push({ rowid, values: row, kinds });
-          }
+          const row = new Array(cols.length).fill(null), kinds = cols.map((c) => (c.virtual ? 'virtual' : 'null'));
+          order.forEach((ci, k) => { if (k < vals.length) { row[ci] = vals[k]; kinds[ci] = k0[k]; } });
+          if (!obj.withoutRowid && obj.rowidAlias != null) { row[obj.rowidAlias] = rowid; kinds[obj.rowidAlias] = 'int'; }
+          if (!cols.length) { row.push(...vals); kinds.push(...k0); }
+          out.push({ rowid: obj.withoutRowid ? null : rowid, values: row, kinds });
         },
       });
     } catch (e) { if (e !== stop) throw e; }
@@ -352,7 +348,7 @@ export function parseCreateTable(sql) {
     const up = rest.map((t) => (t.q ? '' : t.v.toUpperCase()));
     const pkAt = up.findIndex((v, i) => v === 'PRIMARY' && up[i + 1] === 'KEY');
     const generated = up.includes('GENERATED') || (up.includes('AS') && rest[up.indexOf('AS') + 1]?.t === '(');
-    out.columns.push({ name, type: typeToks.join(' '), pk: pkAt >= 0, pkDesc: pkAt >= 0 && up[pkAt + 2] === 'DESC', generated });
+    out.columns.push({ name, type: typeToks.join(' '), pk: pkAt >= 0, pkDesc: pkAt >= 0 && up[pkAt + 2] === 'DESC', generated, virtual: generated && !up.includes('STORED') });
   }
   const pkCols = tablePk ? tablePk.map((n) => out.columns.findIndex((c) => c.name.toLowerCase() === n.toLowerCase())).filter((i) => i >= 0) : out.columns.map((c, i) => (c.pk ? i : -1)).filter((i) => i >= 0);
   out.pk = pkCols;
@@ -361,6 +357,5 @@ export function parseCreateTable(sql) {
     const c = out.columns[pkCols[0]];
     if (c.type.toUpperCase() === 'INTEGER' && !(c.pk && c.pkDesc)) out.rowidAlias = pkCols[0];
   }
-  // Generated VIRTUAL columns are not stored in the record.
   return out;
 }
