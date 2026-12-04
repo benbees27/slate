@@ -1,0 +1,9 @@
+{
+  "name": "slate",
+  "version": "1.0.0",
+  "description": "Open any SQLite database file in the browser: browse tables and see how every page of the file is used",
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "node --test", "start": "python -m http.server 8799 --bind 127.0.0.1" },
+  "license": "MIT"
+}

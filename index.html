@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>slate · SQLite file explorer</title>
+<meta name="description" content="Open an SQLite database in your browser: browse every table, and see how each page of the file is used. Nothing is uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141618'/%3E%3Cpath d='M7 10h18M7 16h18M7 22h12' stroke='%2366b3cc' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><path d="M5 9h22M5 16h22M5 23h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>slate</span></div>
+    <div class="file" id="file-label"></div>
+    <div class="grow"></div>
+    <button id="btn-open" class="primary">Open database</button>
+    <input type="file" id="file-input" hidden>
+    <button id="btn-theme" class="icon" title="Light or dark theme" aria-label="Toggle theme">◐</button>
+  </header>
+  <aside class="side" id="side" aria-label="Tables and other objects"></aside>
+  <main class="main" id="main"></main>
+</div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
